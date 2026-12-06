@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'customer_address.dart';
 import 'order_request.dart';
 import 'order_repository.dart';
 
@@ -10,12 +11,17 @@ class CreateOrderPage extends StatefulWidget {
     required this.serviceName,
     required this.customerId,
     required this.repository,
+    this.addressSource,
   });
 
   final String serviceId;
   final String serviceName;
   final String customerId;
   final OrderSink repository;
+
+  /// اختياري: عند توفيره تُعرض العناوين المحفوظة للعميل لاختيار
+  /// أحدها، مع بقاء خيار إدخال عنوان جديد.
+  final SavedAddressSource? addressSource;
 
   @override
   State<CreateOrderPage> createState() => _CreateOrderPageState();
@@ -32,6 +38,29 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
   TimeOfDay? _endTime;
   bool _saving = false;
   String? _error;
+  List<CustomerAddress>? _savedAddresses;
+  CustomerAddress? _selectedAddress;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.addressSource != null) {
+      _loadAddresses();
+    }
+  }
+
+  Future<void> _loadAddresses() async {
+    try {
+      final addresses = await widget.addressSource!.loadAddresses(
+        widget.customerId,
+      );
+      if (!mounted) return;
+      setState(() => _savedAddresses = addresses);
+    } catch (_) {
+      // فشل تحميل العناوين المحفوظة لا يمنع الطلب: يبقى إدخال عنوان جديد.
+      if (mounted) setState(() => _savedAddresses = []);
+    }
+  }
 
   @override
   void dispose() {
@@ -62,14 +91,23 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
         preferredEnd: _preferredEnd,
       );
 
-      final addressText = _address.text.trim();
       String? addressId;
-      if (addressText.isNotEmpty) {
-        final address = await widget.repository.createAddress(
+      if (_selectedAddress != null) {
+        // حماية الملكية: العنوان المحفوظ يجب أن يعود لنفس العميل.
+        assertOwnAddress(
           customerId: widget.customerId,
-          addressText: addressText,
+          address: _selectedAddress!,
         );
-        addressId = address['id'] as String?;
+        addressId = _selectedAddress!.id;
+      } else {
+        final addressText = _address.text.trim();
+        if (addressText.isNotEmpty) {
+          final address = await widget.repository.createAddress(
+            customerId: widget.customerId,
+            addressText: addressText,
+          );
+          addressId = address['id'] as String?;
+        }
       }
 
       final request = OrderRequest(
@@ -84,6 +122,8 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
       await widget.repository.createOrder(request);
       if (mounted) Navigator.pop(context, true);
     } on OrderRequestException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } on CustomerAddressException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
       if (mounted) setState(() => _error = 'تعذر إنشاء الطلب، حاول مرة أخرى');
@@ -110,16 +150,45 @@ class _CreateOrderPageState extends State<CreateOrderPage> {
                 border: OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 18),
-            TextField(
-              controller: _address,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'العنوان أو المنطقة',
-                hintText: 'مثال: طرابلس - حي الأندلس',
-                border: OutlineInputBorder(),
+            if (_savedAddresses != null && _savedAddresses!.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              DropdownButtonFormField<CustomerAddress?>(
+                key: const Key('saved_address_picker'),
+                initialValue: _selectedAddress,
+                decoration: const InputDecoration(
+                  labelText: 'عنوان محفوظ',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem<CustomerAddress?>(
+                    value: null,
+                    child: Text('عنوان جديد'),
+                  ),
+                  ..._savedAddresses!.map(
+                    (address) => DropdownMenuItem<CustomerAddress?>(
+                      value: address,
+                      child: Text(
+                        address.displayName,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+                onChanged: (value) => setState(() => _selectedAddress = value),
               ),
-            ),
+            ],
+            if (_selectedAddress == null) ...[
+              const SizedBox(height: 18),
+              TextField(
+                controller: _address,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'العنوان أو المنطقة',
+                  hintText: 'مثال: طرابلس - حي الأندلس',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             const Text(
               'نوع الموعد',

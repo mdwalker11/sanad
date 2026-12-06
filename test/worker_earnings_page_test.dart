@@ -174,10 +174,12 @@ void main() {
     await tester.pumpAndSettle();
 
     final dir = tester.widget<Directionality>(
-      find.ancestor(
-        of: find.byType(Scaffold),
-        matching: find.byType(Directionality),
-      ).first,
+      find
+          .ancestor(
+            of: find.byType(Scaffold),
+            matching: find.byType(Directionality),
+          )
+          .first,
     );
     expect(dir.textDirection, TextDirection.rtl);
   });

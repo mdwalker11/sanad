@@ -174,9 +174,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: NotificationsPage(
-            source: _FakeSource(
-              items: [_n('a'), _n('b'), _n('c', read: true)],
-            ),
+            source: _FakeSource(items: [_n('a'), _n('b'), _n('c', read: true)]),
           ),
         ),
       );

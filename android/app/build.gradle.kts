@@ -40,9 +40,43 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // بوابة توقيع الإنتاج (أعيد بناؤها 2026-12-06 من توثيق 26/09):
+            // - لا يوقَّع إصدار Release بمفتاح Debug أبداً.
+            // - عند غياب متغيرات التوقيع يفشل بناء Release برسالة واضحة،
+            //   بينما يبقى بناء Debug طبيعياً (إصلاح 08/10 لخلل البوابة الأولى).
+            val releaseKeystorePath = System.getenv("SANAD_RELEASE_KEYSTORE")
+            val releaseKeystorePassword =
+                System.getenv("SANAD_RELEASE_KEYSTORE_PASSWORD")
+            val releaseKeyAlias = System.getenv("SANAD_RELEASE_KEY_ALIAS")
+            val releaseKeyPassword = System.getenv("SANAD_RELEASE_KEY_PASSWORD")
+            val releaseSigningReady = releaseKeystorePath != null &&
+                file(releaseKeystorePath).isFile &&
+                releaseKeystorePassword != null &&
+                releaseKeyAlias != null &&
+                releaseKeyPassword != null
+
+            if (releaseSigningReady) {
+                signingConfigs {
+                    create("release") {
+                        storeFile = file(releaseKeystorePath!!)
+                        storePassword = releaseKeystorePassword
+                        keyAlias = releaseKeyAlias
+                        keyPassword = releaseKeyPassword
+                    }
+                }
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                val buildingRelease = gradle.startParameter.taskNames.any {
+                    it.lowercase().contains("release") ||
+                        it.lowercase().contains("bundle")
+                }
+                if (buildingRelease) {
+                    throw GradleException(
+                        "Production signing is not configured"
+                    )
+                }
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 }

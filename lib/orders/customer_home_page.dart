@@ -44,6 +44,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
   };
 
   void _openService(ServiceCatalogItem service) {
+    final repository = OrderRepository(Supabase.instance.client);
     Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -51,7 +52,8 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
           serviceId: service.id,
           serviceName: service.name,
           customerId: widget.userId,
-          repository: OrderRepository(Supabase.instance.client),
+          repository: repository,
+          addressSource: repository,
         ),
       ),
     );

@@ -196,10 +196,7 @@ class _SummaryCard extends StatelessWidget {
             Text(
               formatLyd(summary.totalNet),
               key: const Key('earnings_total_net'),
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const Divider(height: 24),
             Row(

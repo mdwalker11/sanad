@@ -8,6 +8,7 @@ import 'worker_earnings_page.dart';
 import 'worker_orders_page.dart';
 import 'worker_profile_page.dart';
 import 'worker_repository.dart';
+import 'worker_documents_section.dart';
 
 class ProviderHomePage extends StatelessWidget {
   const ProviderHomePage({super.key, required this.workerId, this.client});
@@ -88,12 +89,16 @@ class ProviderHomePage extends StatelessWidget {
               onTap: () => Navigator.push<void>(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => WorkerProfilePage(
-                    userId: workerId,
-                    repository: WorkerRepository(
-                      client ?? Supabase.instance.client,
-                    ),
-                  ),
+                  builder: (_) {
+                    final client = this.client ?? Supabase.instance.client;
+                    final repository = WorkerRepository(client);
+                    return WorkerProfilePage(
+                      userId: workerId,
+                      repository: repository,
+                      profileLoader: repository,
+                      documents: WorkerDocumentsIntegration.supabase(client),
+                    );
+                  },
                 ),
               ),
             ),

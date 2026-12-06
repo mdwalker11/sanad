@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'customer_address.dart';
 import 'order_request.dart';
 
 /// العقد الذي تعتمد عليه شاشة إنشاء الطلب.
@@ -15,10 +16,27 @@ abstract class OrderSink {
   Future<Map<String, dynamic>> createOrder(OrderRequest request);
 }
 
-class OrderRepository implements OrderSink {
+/// عقد العناوين المحفوظة — يسمح باختبار اختيار العنوان دون اتصال.
+abstract class SavedAddressSource {
+  Future<List<CustomerAddress>> loadAddresses(String customerId);
+}
+
+class OrderRepository implements OrderSink, SavedAddressSource {
   const OrderRepository(this.client);
 
   final SupabaseClient client;
+
+  @override
+  Future<List<CustomerAddress>> loadAddresses(String customerId) async {
+    final rows = await client
+        .from('customer_addresses')
+        .select()
+        .eq('customer_id', customerId)
+        .order('created_at', ascending: false);
+    return rows
+        .map((row) => CustomerAddress.fromRow(Map<String, dynamic>.from(row)))
+        .toList();
+  }
 
   @override
   Future<Map<String, dynamic>> createAddress({

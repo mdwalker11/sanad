@@ -79,10 +79,7 @@ class SupportPage extends StatelessWidget {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ExpansionTile(
                   key: Key('faq_${entry.$1}'),
-                  title: Text(
-                    entry.$2,
-                    style: const TextStyle(fontSize: 14),
-                  ),
+                  title: Text(entry.$2, style: const TextStyle(fontSize: 14)),
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

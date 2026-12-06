@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'worker_documents_section.dart';
 import 'worker_profile.dart';
 import 'worker_repository.dart';
 
@@ -8,10 +9,19 @@ class WorkerProfilePage extends StatefulWidget {
     super.key,
     required this.repository,
     required this.userId,
+    this.profileLoader,
+    this.documents,
   });
 
   final WorkerProfileSink repository;
   final String userId;
+
+  /// اختياري: عند توفيره يُحمّل الملف المحفوظ عند فتح الشاشة وتُعبّأ
+  /// الحقول بدل بدء نموذج فارغ.
+  final WorkerProfileSource? profileLoader;
+
+  /// اختياري: قسم وثائق الاعتماد داخل الملف.
+  final WorkerDocumentsIntegration? documents;
 
   @override
   State<WorkerProfilePage> createState() => _WorkerProfilePageState();
@@ -25,6 +35,16 @@ class _WorkerProfilePageState extends State<WorkerProfilePage> {
   bool _transport = false;
   bool _saving = false;
   String? _error;
+  bool _loadingProfile = false;
+  String? _profileError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.profileLoader != null) {
+      _loadProfile();
+    }
+  }
 
   @override
   void dispose() {
@@ -33,7 +53,35 @@ class _WorkerProfilePageState extends State<WorkerProfilePage> {
     super.dispose();
   }
 
+  Future<void> _loadProfile() async {
+    setState(() {
+      _loadingProfile = true;
+      _profileError = null;
+    });
+    try {
+      final saved = await widget.profileLoader!.loadProfile(widget.userId);
+      if (!mounted) return;
+      if (saved != null) {
+        _bio.text = saved.bio;
+        _years.text = saved.yearsExperience.toString();
+        _gender = saved.gender;
+        _tools = saved.hasTools;
+        _transport = saved.hasTransport;
+      }
+      setState(() => _loadingProfile = false);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadingProfile = false;
+          _profileError = 'تعذر تحميل ملفك المحفوظ، تحقق من الاتصال';
+        });
+      }
+    }
+  }
+
   Future<void> _save() async {
+    // لا حفظ قبل انتهاء تحميل الملف المحفوظ.
+    if (_loadingProfile) return;
     WorkerProfileDraft profile;
     try {
       profile = WorkerProfileDraft(
@@ -72,6 +120,18 @@ class _WorkerProfilePageState extends State<WorkerProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loadingProfile) {
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: const Text('ملف العامل')),
+          body: const Center(
+            key: Key('worker_profile_loading'),
+            child: CircularProgressIndicator(),
+          ),
+        ),
+      );
+    }
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -83,6 +143,20 @@ class _WorkerProfilePageState extends State<WorkerProfilePage> {
               'أكمل بياناتك ليتمكن فريق سند من مراجعة ملفك.',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
+            if (_profileError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _profileError!,
+                key: const Key('worker_profile_reload_error'),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              const SizedBox(height: 4),
+              OutlinedButton(
+                key: const Key('worker_profile_reload'),
+                onPressed: _loadProfile,
+                child: const Text('إعادة تحميل الملف'),
+              ),
+            ],
             const SizedBox(height: 16),
             TextField(
               controller: _bio,
@@ -127,6 +201,12 @@ class _WorkerProfilePageState extends State<WorkerProfilePage> {
               value: _transport,
               onChanged: (value) => setState(() => _transport = value),
             ),
+            if (widget.documents != null) ...[
+              WorkerDocumentsSection(
+                integration: widget.documents!,
+                workerId: widget.userId,
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(

@@ -139,9 +139,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       await widget.source.markRead(item.id);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر تحديث حالة الإشعار')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تعذّر تحديث حالة الإشعار')));
       return;
     }
     if (!mounted) return;
@@ -259,9 +259,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               title: Text(
                 item.title,
                 style: TextStyle(
-                  fontWeight: item.isRead
-                      ? FontWeight.normal
-                      : FontWeight.bold,
+                  fontWeight: item.isRead ? FontWeight.normal : FontWeight.bold,
                 ),
               ),
               subtitle: Text(item.body),

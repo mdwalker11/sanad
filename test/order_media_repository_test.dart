@@ -20,4 +20,13 @@ void main() {
       throwsA(isA<MediaUploadException>()),
     );
   });
+
+  test('oversized media is rejected before upload', () {
+    expect(
+      () => validateMedia(Uint8List(kOrderMediaMaxBytes + 1), 'jpg'),
+      throwsA(isA<MediaUploadException>()),
+    );
+    // عند الحد نفسه يمر الملف.
+    validateMedia(Uint8List(kOrderMediaMaxBytes), 'jpg');
+  });
 }

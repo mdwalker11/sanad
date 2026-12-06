@@ -9,8 +9,15 @@ on:
 permissions:
   contents: read
 
+env:
+  # إعدادات Supabase الخاصة بالـ CI — قيم عرض لا تعمل، والغرض فقط أن
+  # يُبنَى المسار كاملاً بنفس آلية الإنتاج دون مفاتيح حقيقية.
+  SUPABASE_URL: https://ci-placeholder.supabase.co
+  SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
+
 jobs:
   flutter:
+    name: App (analyze, test, build web)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -36,10 +43,54 @@ jobs:
         run: flutter test
 
       - name: Build web smoke artifact
-        run: flutter build web --release
+        run: >-
+          flutter build web --release
+          --dart-define=SUPABASE_URL=$SUPABASE_URL
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
 
       - name: Upload web artifact
         uses: actions/upload-artifact@v4
         with:
           name: sanad-web
           path: build/web
+
+  admin-web:
+    name: Admin dashboard (analyze, test, build web)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin_dashboard
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.4'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build web
+        run: >-
+          flutter build web --release
+          --dart-define=SUPABASE_URL=$SUPABASE_URL
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+
+      - name: Upload admin web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanad-admin-web
+          path: admin_dashboard/build/web

@@ -23,6 +23,28 @@ class WorkerProfileDraft {
     }
   }
 
+  /// إعادة فتح ملف محفوظ: يقرأ صف قاعدة البيانات بقيم افتراضية آمنة
+  /// لأي عمود ناقص حتى لا تنهار الواجهة على بيانات قديمة ناقصة.
+  factory WorkerProfileDraft.fromRow(Map<String, dynamic> row) {
+    return WorkerProfileDraft._(
+      userId: (row['user_id'] ?? '').toString(),
+      bio: (row['bio'] as String?) ?? '',
+      yearsExperience: (row['years_experience'] as num?)?.toInt() ?? 0,
+      gender: (row['gender'] as String?) ?? 'male',
+      hasTools: (row['has_tools'] as bool?) ?? false,
+      hasTransport: (row['has_transport'] as bool?) ?? false,
+    );
+  }
+
+  WorkerProfileDraft._({
+    required this.userId,
+    required this.bio,
+    required this.yearsExperience,
+    required this.gender,
+    required this.hasTools,
+    required this.hasTransport,
+  });
+
   final String userId;
   final String bio;
   final int yearsExperience;

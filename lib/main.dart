@@ -13,6 +13,7 @@ import 'orders/customer_orders_page.dart';
 import 'workers/worker_orders_page.dart';
 import 'workers/worker_profile_page.dart';
 import 'workers/worker_repository.dart';
+import 'workers/worker_documents_section.dart';
 
 const _brandGreen = Color(0xFF164C3B);
 const _brandMint = Color(0xFFDFF3EA);
@@ -134,53 +135,50 @@ class _SanadHomePageState extends State<SanadHomePage> {
   }
 
   Future<List<ServiceCatalogItem>> _loadServices() async {
-    if (!widget.supabaseConfigured) return _fallbackServices;
-    try {
-      return (await ServiceCatalogRepository(
-        Supabase.instance.client,
-      ).fetchActive()).items;
-    } catch (_) {
-      return _fallbackServices;
+    // لا بيانات وهمية: عند غياب الاتصال نظهر الفشل بوضوح بدل خدمات ثابتة
+    // تخفي العطل الحقيقي.
+    if (!widget.supabaseConfigured) {
+      throw StateError('supabase-not-configured');
     }
+    return (await ServiceCatalogRepository(
+      Supabase.instance.client,
+    ).fetchActive()).items;
   }
 
-  static const _fallbackServices = <ServiceCatalogItem>[
-    ServiceCatalogItem(
-      id: 'home-cleaning',
-      slug: 'home-cleaning',
-      name: 'تنظيف المنزل',
-      description: 'عاملات موثوقات',
-      sortOrder: 1,
-    ),
-    ServiceCatalogItem(
-      id: 'ac-cooling',
-      slug: 'ac-cooling',
-      name: 'التكييف والتبريد',
-      description: 'فنيون متاحون',
-      sortOrder: 2,
-    ),
-    ServiceCatalogItem(
-      id: 'plumbing',
-      slug: 'plumbing',
-      name: 'السباكة',
-      description: 'حلول سريعة',
-      sortOrder: 3,
-    ),
-    ServiceCatalogItem(
-      id: 'electrical',
-      slug: 'electrical',
-      name: 'الكهرباء',
-      description: 'محترفون موثقون',
-      sortOrder: 4,
-    ),
-    ServiceCatalogItem(
-      id: 'furniture-assembly',
-      slug: 'furniture-assembly',
-      name: 'فك وتركيب الأثاث',
-      description: 'عروض واضحة',
-      sortOrder: 5,
-    ),
-  ];
+  /// بطاقة الفشل الصادقة لتحميل الخدمات مع زر إعادة محاولة.
+  Widget _servicesErrorCard() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'تعذر تحميل الخدمات، تحقق من الاتصال',
+              key: Key('services_load_error'),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              key: const Key('services_retry'),
+              onPressed: _retryServices,
+              child: const Text('إعادة المحاولة'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _retryServices() {
+    final future = _loadServices();
+    // يمنع تصنيف الخطأ «غير معالج» خلال النافذة الفاصلة قبل أن يعيد
+    // FutureBuilder الاشتراك في المستقبل الجديد — العرض يظل عبر snapshot.
+    future.ignore();
+    setState(() {
+      _servicesFuture = future;
+    });
+  }
 
   IconData _iconFor(String slug) => switch (slug) {
     'home-cleaning' => Icons.cleaning_services_outlined,
@@ -197,6 +195,7 @@ class _SanadHomePageState extends State<SanadHomePage> {
     }
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) return;
+    final repository = OrderRepository(Supabase.instance.client);
     Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -204,7 +203,8 @@ class _SanadHomePageState extends State<SanadHomePage> {
           serviceId: service.id,
           serviceName: service.name,
           customerId: userId,
-          repository: OrderRepository(Supabase.instance.client),
+          repository: repository,
+          addressSource: repository,
         ),
       ),
     );
@@ -303,12 +303,17 @@ class _SanadHomePageState extends State<SanadHomePage> {
                 title: const Text('ملف العامل'),
                 onTap: () {
                   Navigator.pop(sheetContext);
+                  final repository = WorkerRepository(Supabase.instance.client);
                   Navigator.push<void>(
                     context,
                     MaterialPageRoute(
                       builder: (_) => WorkerProfilePage(
-                        repository: WorkerRepository(Supabase.instance.client),
+                        repository: repository,
                         userId: userId,
+                        profileLoader: repository,
+                        documents: WorkerDocumentsIntegration.supabase(
+                          Supabase.instance.client,
+                        ),
                       ),
                     ),
                   );
@@ -521,7 +526,10 @@ class _SanadHomePageState extends State<SanadHomePage> {
                       ),
                     );
                   }
-                  final services = snapshot.data ?? _fallbackServices;
+                  if (snapshot.hasError || snapshot.data == null) {
+                    return _servicesErrorCard();
+                  }
+                  final services = snapshot.data!;
                   return Column(
                     children: services.map((service) {
                       return Padding(
@@ -680,10 +688,7 @@ class _TrustSheet extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Text(
-                              c.$3,
-                              style: const TextStyle(fontSize: 13),
-                            ),
+                            Text(c.$3, style: const TextStyle(fontSize: 13)),
                           ],
                         ),
                       ),

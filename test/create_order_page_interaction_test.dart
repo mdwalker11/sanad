@@ -7,7 +7,10 @@ import 'package:sanad/orders/order_request.dart';
 /// مستودع وهمي يحصي الاستدعاءات ويسمح بتأخير الرد،
 /// حتى نتمكن من محاكاة شبكة بطيئة وضغط المستخدم مرتين.
 class _FakeSink implements OrderSink {
-  _FakeSink({this.addressDelay = Duration.zero, this.orderDelay = Duration.zero});
+  _FakeSink({
+    this.addressDelay = Duration.zero,
+    this.orderDelay = Duration.zero,
+  });
 
   final Duration addressDelay;
   final Duration orderDelay;
