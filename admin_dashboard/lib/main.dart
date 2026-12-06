@@ -4,6 +4,7 @@ import 'package:sanad/config/app_config.dart';
 import 'package:sanad/config/supabase_bootstrap.dart';
 
 import 'admin_session_gate.dart';
+import 'brand/sanad_mark.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,10 +23,7 @@ class SanadAdminApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'سند — لوحة الإدارة',
       locale: const Locale('ar'),
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF164C3B),
-      ),
+      theme: ThemeData(useMaterial3: true, colorSchemeSeed: kSanadPrimaryGreen),
       home: supabaseConfigured
           ? const AdminSessionGate()
           : const Directionality(

@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sanad/auth/auth_form.dart';
 import 'package:sanad/auth/auth_repository.dart';
 
+import 'brand/sanad_mark.dart';
+
 String? validateAdminLogin(String email, String password) {
   final form = AuthForm(email: email, password: password);
   return form.validationMessage;
@@ -64,6 +66,8 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
               padding: const EdgeInsets.all(24),
               shrinkWrap: true,
               children: [
+                const Center(child: SanadMark(size: 56)),
+                const SizedBox(height: 12),
                 const Text(
                   'لوحة إدارة سند',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),

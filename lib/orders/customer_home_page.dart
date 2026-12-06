@@ -8,7 +8,7 @@ import '../orders/create_order_page.dart';
 import '../orders/customer_orders_page.dart';
 import '../orders/order_repository.dart';
 
-const _customerGreen = Color(0xFF164C3B);
+const _customerGreen = Color(0xFF123F31);
 const _customerMint = Color(0xFFDFF3EA);
 
 class CustomerHomePage extends StatefulWidget {

@@ -78,7 +78,7 @@ class _AccountPageState extends State<AccountPage> {
                   const CircleAvatar(
                     radius: 28,
                     backgroundColor: Color(0xFFDFF3EA),
-                    child: Icon(Icons.person_outline, color: Color(0xFF164C3B)),
+                    child: Icon(Icons.person_outline, color: Color(0xFF123F31)),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

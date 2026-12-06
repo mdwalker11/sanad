@@ -103,3 +103,21 @@ drop trigger if exists order_messages_content_guard on public.order_messages;
 create trigger order_messages_content_guard
   before update on public.order_messages
   for each row execute function public.guard_order_message_update();
+
+-- 2026-12-06: إعادة إعمار ما طُبق حياً 21/10/2026 — إتاحة Realtime
+-- لجدول الرسائل: اشتراك الصفحة مفلتر بـ order_id، والصفوف تخضع لـ RLS
+-- فلا تصل إلا الرسائل المصرح بها للمشترك. الكتلة شرطية (idempotent)
+-- فلا تفشل إن كان الجدول مضافاً من قبل.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (
+       select 1 from pg_publication_tables
+       where pubname = 'supabase_realtime'
+         and schemaname = 'public'
+         and tablename = 'order_messages'
+     ) then
+    alter publication supabase_realtime add table public.order_messages;
+  end if;
+end
+$$;

@@ -14,8 +14,10 @@ import 'workers/worker_orders_page.dart';
 import 'workers/worker_profile_page.dart';
 import 'workers/worker_repository.dart';
 import 'workers/worker_documents_section.dart';
+import 'brand/sanad_mark.dart';
 
-const _brandGreen = Color(0xFF164C3B);
+// الهوية المعتمدة 23/10/2026: Primary #4E9D80 وPrimaryDeep #123F31.
+const _brandGreen = kSanadPrimaryDeep;
 const _brandMint = Color(0xFFDFF3EA);
 const _ink = Color(0xFF15211C);
 const _canvas = Color(0xFFF7F9F6);
@@ -41,7 +43,7 @@ class SanadApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: _brandGreen,
+      seedColor: kSanadPrimaryGreen,
       brightness: Brightness.light,
       surface: _canvas,
     );
@@ -420,14 +422,7 @@ class _SanadHomePageState extends State<SanadHomePage> {
               CircleAvatar(
                 radius: 19,
                 backgroundColor: _brandGreen,
-                child: Text(
-                  'س',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: SanadMark(size: 30, color: Colors.white),
               ),
               SizedBox(width: 10),
               Text(

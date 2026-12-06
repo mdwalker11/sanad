@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sanad_canvas">#F7F9F6</color>
+    <color name="sanad_primary">#4E9D80</color>
+    <color name="sanad_primary_deep">#123F31</color>
+</resources>

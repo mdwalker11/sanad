@@ -9,6 +9,7 @@ import 'role.dart';
 import 'role_repository.dart';
 import '../workers/provider_home_page.dart';
 import '../orders/customer_home_page.dart';
+import '../brand/sanad_mark.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key, required this.homeBuilder});
@@ -213,7 +214,7 @@ class _RoleChoiceCard extends StatelessWidget {
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
       side: BorderSide(
-        color: selected ? const Color(0xFF164C3B) : const Color(0xFFE4ECE6),
+        color: selected ? const Color(0xFF123F31) : const Color(0xFFE4ECE6),
         width: selected ? 1.5 : 1,
       ),
     ),
@@ -227,7 +228,7 @@ class _RoleChoiceCard extends StatelessWidget {
             CircleAvatar(
               radius: 25,
               backgroundColor: const Color(0xFFDFF3EA),
-              child: Icon(icon, color: const Color(0xFF164C3B)),
+              child: Icon(icon, color: const Color(0xFF123F31)),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -246,7 +247,7 @@ class _RoleChoiceCard extends StatelessWidget {
             Icon(
               selected ? Icons.check_circle : Icons.arrow_back_ios_new,
               size: selected ? 24 : 16,
-              color: const Color(0xFF164C3B),
+              color: const Color(0xFF123F31),
             ),
           ],
         ),
@@ -400,14 +401,14 @@ class _SignInPageState extends State<SignInPage> {
                 padding: const EdgeInsets.all(22),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF164C3B), Color(0xFF2C7356)],
+                    colors: [Color(0xFF123F31), Color(0xFF2C7356)],
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                   ),
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x22164C3B),
+                      color: Color(0x22123F31),
                       blurRadius: 18,
                       offset: Offset(0, 8),
                     ),
@@ -424,14 +425,7 @@ class _SignInPageState extends State<SignInPage> {
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white24),
                       ),
-                      child: const Text(
-                        'س',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
+                      child: const SanadMark(size: 40, color: Colors.white),
                     ),
                     const SizedBox(width: 14),
                     const Expanded(
@@ -529,7 +523,7 @@ class _SignInPageState extends State<SignInPage> {
                         _selectedRole == AppRole.worker
                             ? Icons.handyman_outlined
                             : Icons.home_outlined,
-                        color: const Color(0xFF164C3B),
+                        color: const Color(0xFF123F31),
                       ),
                       const SizedBox(width: 8),
                       Text(

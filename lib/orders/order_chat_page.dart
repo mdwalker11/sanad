@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 
+import 'order_chat_live_updates.dart';
 import 'order_message.dart';
 
 /// محادثة الطلب بين العميل ومقدم الخدمة المعيّن.
 ///
 /// تعتمد على [OrderMessageDataSource] فقط حتى تختبر دون اتصال حقيقي،
 /// وتُبقي كل عملية مقيدة بالعميل والطلب.
+/// إن مُرّر [liveUpdates] تصل الرسائل الجديدة لحظة إدراجها (اشتراك محدود
+/// بطلب واحد يُلغى عند مغادرة الصفحة).
 class OrderChatPage extends StatefulWidget {
   const OrderChatPage({
     super.key,
     required this.dataSource,
     required this.orderId,
     required this.customerId,
+    this.liveUpdates,
     this.title = 'محادثة الطلب',
   });
 
   final OrderMessageDataSource dataSource;
   final String orderId;
   final String customerId;
+  final OrderChatLiveUpdates? liveUpdates;
   final String title;
 
   @override
@@ -34,12 +39,27 @@ class _OrderChatPageState extends State<OrderChatPage> {
   void initState() {
     super.initState();
     _load();
+    widget.liveUpdates?.subscribe(
+      orderId: widget.orderId,
+      onMessage: _onLiveMessage,
+    );
   }
 
   @override
   void dispose() {
+    widget.liveUpdates?.cancel();
     _input.dispose();
     super.dispose();
+  }
+
+  /// رسالة وصلت عبر الاشتراك الحي: تُضاف إن كانت جديدة (قد تصل مرتين —
+  /// مرة من إرسالنا المحلي ومرة من Realtime — فيُكرَّم التكرار بالمعرّف).
+  void _onLiveMessage(OrderMessage message) {
+    if (!mounted) return;
+    final messages = _messages;
+    if (messages == null) return; // الحمل الأول لم يكتمل — سيجلبها كاملة.
+    if (messages.any((m) => m.id == message.id)) return;
+    setState(() => _messages = [...messages, message]);
   }
 
   Future<void> _load() async {
