@@ -5,6 +5,8 @@ import '../account/account_page.dart';
 import '../support/support_page.dart';
 
 import 'worker_earnings_page.dart';
+import 'worker_wallet.dart';
+import 'worker_wallet_page.dart';
 import 'worker_orders_page.dart';
 import 'worker_profile_page.dart';
 import 'worker_repository.dart';
@@ -115,6 +117,23 @@ class ProviderHomePage extends StatelessWidget {
                       client ?? Supabase.instance.client,
                       workerId,
                     ),
+                  ),
+                ),
+              ),
+            ),
+            _ProviderAction(
+              key: const Key('provider_wallet_action'),
+              icon: Icons.account_balance_wallet_outlined,
+              title: 'محفظتي',
+              subtitle: 'رصيدك المتاح والمحجوز وطلبات السحب.',
+              onTap: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => WorkerWalletPage(
+                    source: SupabaseWorkerWalletSource(
+                      client: client ?? Supabase.instance.client,
+                    ),
+                    workerId: workerId,
                   ),
                 ),
               ),

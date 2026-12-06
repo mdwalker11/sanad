@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:sanad/auth/role.dart';
 import 'package:sanad/auth/role_repository.dart';
-import 'package:sanad/operations/operator_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin_console_page.dart';
+import 'admin_data.dart';
 import 'admin_login.dart';
 
 import 'admin_route_guard.dart';
@@ -33,7 +34,12 @@ class AdminSessionGate extends StatelessWidget {
             }
             return AdminRouteGuard(
               role: role.data ?? AppRole.customer,
-              child: const OperatorPage(),
+              child: AdminConsolePage(
+                source: SupabaseAdminConsoleSource(),
+                onLogout: () async {
+                  await Supabase.instance.client.auth.signOut();
+                },
+              ),
             );
           },
         );
