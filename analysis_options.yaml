@@ -15,6 +15,10 @@ analyzer:
     - android/**
     - ios/**
     - web/**
+    # لوحة الإدارة Flutter Web مستقلة (لها إطارها وحزمتها الخاصة) —
+    # تُحلَّل في job الـ CI الخاص بها بعد pub get داخل admin_dashboard.
+    # استثناؤها هنا يمنع job التطبيق من تحليل ملفاتها دون حلّ الحزمة.
+    - admin_dashboard/**
 
 linter:
   # The lint rules applied to this project can be customized in the
