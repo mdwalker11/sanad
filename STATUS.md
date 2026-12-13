@@ -1,109 +1,52 @@
 # Sanad — Development Status
 
-آخر تحديث: بعد commit `8c2e2ce`
+آخر تحديث: 07/12/2026 — بعد commit `dd84266` (CI أخضر run #7)
 
 ## البيئة الفعلية (مقاسة، لا مفترضة)
 
 | المكوّن | الحالة |
 |---|---|
-| Flutter | 3.35.5 stable / Dart 3.9.2 — `/data/flutter` |
-| Android SDK | 34 + build-tools 34.0.0 — `/data/android` |
-| JDK | 17 |
-| Gradle | 8.7 (استخدم `--no-daemon` دائماً) |
-| Supabase | مشروع `vpryzkqoxygrqxrluvpj` — PostgreSQL 17.6، eu-west-1 |
-| الذاكرة | 4 GB cgroup — daemon متروك يلتهم ثلثها |
-| iOS | غير متاح (لا macOS/Xcode على هذا المضيف) |
+| Flutter | 3.47.4 stable — `/opt/data/tools/flutter` |
+| Android SDK | 36 + JDK 17 — `/opt/data/tools` |
+| Gradle | 9.3.1 (wrapper) — استخدم `--no-daemon` عند الحاجة |
+| Supabase | `vpryzkqoxygrqxrluvpj` — مستعاد 06/12، متحقق حياً 07/12، PostgreSQL 17.6، eu-west-1 |
+| iOS | غير متاح (لا macOS/Xcode) |
 
-## التحقق الحالي
+## التحقق الحالي (07/12/2026)
 
 ```text
-$ flutter analyze
-No issues found! (ran in 1.6s)
-
-$ flutter test
-00:22 +109: All tests passed!
-
-$ flutter build apk --debug
-✓ Built build/app/outputs/flutter-apk/app-debug.apk
-
-$ flutter build apk --release --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...
-✓ Built build/app/outputs/flutter-apk/app-release.apk (52.3MB)
-
-$ aapt dump badging app-debug.apk
-package: name='ly.sanad.sanad' versionCode='1' versionName='0.1.0'
-targetSdkVersion:'36'
+$ flutter analyze            → No issues found! (التطبيق)
+$ flutter test               → 159/159 All tests passed! (التطبيق)
+$ flutter build apk --debug  → ✓ (159MB)
+$ flutter build web --release (بمفاتيح فحص) → ✓ Built build/web (130s)
+admin_dashboard: analyze=0 · test 6/6 · build web ✓
+GitHub Actions CI run #7 (أول تشغيل أخضر كامل): الوظيفتان معاً ✓
 ```
 
-## قاعدة البيانات — مطبَّقة ومتحقَّق منها
+## قاعدة البيانات — الحالة الحية (تحقق REST فعلي 07/12)
 
-| العنصر | العدد |
-|---|---|
-| الجداول | 19/19 |
-| الدوال | 14/14 |
-| Triggers | 14 |
-| RLS | مفعّل على 19/19 جدول، 35 سياسة |
+- المخطط الحي مطابق للمستودع حتى migration 020 — كل الجداول موجودة:
+  worker_documents · order_messages · admin_audit_log · wallet_ledger ·
+  worker_wallets · wallet_withdrawals (وبها بيانات حقيقية مثل فئات الخدمات).
+- migrations **021/022 غير مطبقتين حياً** (دوال operator_* غير موجودة).
+- 023/024 idempotent — آمنة للتطبيق المتكرر.
+- درس سبتمبر ما زال قائماً: migration مكتوب ≠ migration مطبَّق — تحقق دائماً.
 
-تفاصيل الفجوتين المكتشفتين والمصلحتين في `backend/MIGRATIONS_APPLIED.md`:
-- `handle_new_user()` كانت تتجاهل `requested_role` → كل مستخدم يظهر كعميل
-- `accept_service_offer()` كانت مفقودة تماماً → قبول العروض معطّل
-
-## المنجز
-
-### العميل
-- كتالوج الخدمات الخمس من Supabase
-- إنشاء طلب (فوري/مجدول) مع تحقق من المدخلات
-- متابعة الطلبات وحالاتها بالعربية
-- بطاقة الثقة تشرح معايير اختيار المحترفين (`_TrustSheet`)
-
-### العامل
-- استعراض الطلبات وتقديم العروض
-- ملف العامل المهني
-- **سجل الأعمال والأرباح** — محصَّل/مستحق/عمولة/متوسط، بأربع حالات كاملة
-- **دعم سند** — قنوات تواصل + أسئلة متكررة، يعمل دون اتصال
-
-### الإشعارات
-- عدّاد غير المقروء في العنوان، وتمييز بصري للجديد
-- "تعليم الكل كمقروء" دفعة واحدة
-- توقيت عربي نسبي صحيح المثنى والجمع ("قبل ساعتين"، "قبل 5 دقائق")
-
-### الحساب
-- تسجيل دخول/إنشاء حساب مع إسناد الدور الصحيح
-- إدارة الحساب بعناصر تفاعلية مختبَرة بالضغط
-
-## معمارية الاختبار
-
-الشاشات الجديدة تعتمد على واجهات مجردة لا على `SupabaseClient`:
-
-- `WorkerEarningsSource` ← `worker_earnings_page.dart`
-- `WorkerProfileSink` ← `worker_profile_page.dart`
-
-هذا يسمح باختبار حالات التحميل والفشل والفراغ دون شبكة.
-
-## مزالق موثّقة
-
-1. **سطح الاختبار الافتراضي 800×600** — عناصر `ListView` تحت الطية غائبة عن
-   الشجرة تماماً. كبّر `tester.view.physicalSize` قبل `pumpWidget`.
-2. **`super.key` يستقر على الـ widget الخارجي** لا على `ListTile` الذي يبنيه.
-3. **اختبار الظهور لا يكشف زراً ميتاً** — `onTap: () {}` يمر من كل اختبار
-   يسأل `findsOneWidget`. لا بد من `tester.tap()` وفحص `onTap != null`.
-4. **migration مكتوب ≠ migration مطبَّق** — تحقّق من `pg_proc`/`pg_tables`.
-5. **`kotlin {}` بلا إضافة Kotlin مطبّقة** — كان `android/app/build.gradle.kts`
-   يضبط `jvmTarget` دون `id("org.jetbrains.kotlin.android")` في `plugins`،
-   فكان البناء يفشل كلياً رغم أن الاختبارات كلها خضراء.
-6. **NDK**: إضافات `app_links`/`shared_preferences_android`/`url_launcher_android`
-   تتطلب `28.2.13676358`؛ ثبّته صراحةً بدل `flutter.ndkVersion`.
+## مزالج موثّقة (من سبتمبر — ما زالت صالحة)
+1. سطح الاختبار الافتراضي 800×600 — كبّر `tester.view.physicalSize` قبل `pumpWidget`.
+2. `super.key` يستقر على الـ widget الخارجي لا على `ListTile` الذي يبنيه.
+3. اختبار الظهور لا يكشف زراً ميتاً — لا بد من `tester.tap()` وفحص `onTap != null`.
+4. migration مكتوب ≠ migration مطبَّق — تحقّق من `pg_proc`/`pg_tables`.
+5. `kotlin {}` بلا `id("org.jetbrains.kotlin.android")` في `plugins` = بناء فاشل رغم اختبارات خضراء.
+6. NDK: ثبّت `28.2.13676358` صراحةً بدل `flutter.ndkVersion`.
+7. (جديد 07/12) job التطبيق في CI يحلل ملفات admin_dashboard دون حلّ الحزمة — استثنِ الدليل في `analysis_options.yaml`.
 
 ## غير محقَّق منه بصراحة
-
-- **لا اختبار على جهاز Android حقيقي** — لا محاكي ولا هاتف متصل. التحقق
-  اقتصر على `flutter test` و`flutter build`.
-- **لا اختبار end-to-end للتسجيل من الواجهة** — إصلاح الدور تُحقق منه
-  بإدراج مباشر في `auth.users`، وهو يثبت الـ trigger لا رحلة الواجهة.
-- APK متصل بالإنتاج يحتاج `SUPABASE_URL` و`SUPABASE_PUBLISHABLE_KEY`
-  وقت البناء عبر `--dart-define`.
+- لا اختبار على جهاز Android حقيقي — Firebase Test Lab متاح (`sanad-509317`) عند الحاجة.
+- لا اختبار end-to-end للتسجيل من الواجهة.
+- البناء بالإنتاج يتطلب `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_PUBLISHABLE_KEY=...`.
 
 ## الأولويات التالية
-
-1. تغطية `auth_page.dart` باختبارات ضغط — 13 عنصر تفاعل بلا `Key`
-3. إكمال اختيار التاريخ/العنوان/الصور في إنشاء الطلب
-4. بناء APK متصل والتحقق منه على جهاز حقيقي
+1. تطبيق 021-024 حياً والتحقق بفحص rpc.
+2. نشر لوحة الإدارة (GitHub Pages).
+3. الأيقونة والاسم العربي ← رفع الصور ← FCM ← keystore/سياسة الخصوصية/versionCode ← Play.
